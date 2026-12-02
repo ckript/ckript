@@ -146,6 +146,23 @@ describe("own profile mutations", () => {
     expect(api.put).toHaveBeenCalledWith("/users/update", expect.objectContaining({ name: "Mira" }));
   });
 
+  it("puts a phone number another account holds beside the phone field", async () => {
+    const message = "This phone number is already linked to another Ckript account. Please use a different number.";
+    api.put.mockRejectedValueOnce({ response: { status: 409, data: { message, field: "phone", phoneInUse: true } } });
+    const saved = await saveOwnProfile({
+      profile: { role: "reader" },
+      draft: { name: "Mira", phone: "+91 98765 43210" },
+    });
+    expect(saved).toMatchObject({ ok: false, status: 409, message, fieldErrors: { phone: message } });
+  });
+
+  it("leaves a refusal without a field on the form as a whole", async () => {
+    api.put.mockRejectedValueOnce({ response: { status: 500, data: { message: "Failed to update profile" } } });
+    const saved = await saveOwnProfile({ profile: { role: "reader" }, draft: { name: "Mira" } });
+    expect(saved.ok).toBe(false);
+    expect(saved.fieldErrors).toBeUndefined();
+  });
+
   it("merges nested profile responses without dropping data omitted by the update endpoint", () => {
     const merged = mergeOwnProfileUpdate({
       subscription: { plan: "gold" },

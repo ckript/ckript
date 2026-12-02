@@ -161,7 +161,7 @@ export default function ProfileEditorDialog({
               onChange={set("username")}
             />
           ) : null}
-          <TextField label="Phone" purpose="tel" value={draft.phone} optional onChange={set("phone")} />
+          <TextField label="Phone" purpose="tel" value={draft.phone} optional error={fieldErrors.phone} onChange={set("phone")} />
           <TextField label="Date of birth" type="date" value={draft.dateOfBirth} optional onChange={set("dateOfBirth")} />
         </section>
 

@@ -53,6 +53,7 @@ import geoip from "geoip-lite";
 import axios from "axios";
 import { syncIfRenewalDue } from "../utils/planSubscription.js";
 import { getRazorpayClient } from "../utils/razorpayClient.js";
+import { PHONE_IN_USE, isPhoneTaken } from "../utils/phoneOwnership.js";
 
 const addSessionToUser = async (req, user) => {
   const sessionId = crypto.randomUUID();
@@ -616,8 +617,21 @@ const isValidPassword = (password) => {
   return { valid: true };
 };
 
+/*
+ * The "already registered" refusal for an email. `field` names the input to put the message beside
+ * and the flag lets a client recognise the refusal without matching the sentence (mobile's authModel
+ * reads flags first). The phone equivalent lives in utils/phoneOwnership.js, shared with the
+ * profile screens that edit a number.
+ */
+const EMAIL_IN_USE = Object.freeze({
+  message: "An account with this email already exists. Please log in instead.",
+  field: "email",
+  emailInUse: true,
+});
+
 export const join = async (req, res) => {
-  console.log('Join request received:', req.body);
+  // Never log the body: it carries the password in plain text.
+  console.log("Join request received:", { role: req.body?.role || "" });
   let { name, email, password, role, phone, address, username, referralCode, dateOfBirth, subRole } = req.body;
   try {
     // Validate required fields
@@ -790,6 +804,11 @@ export const join = async (req, res) => {
 
       // If user exists but not verified, allow resending OTP
       if (!userExists.emailVerified) {
+        // This sign-up is about to take the number it was given; refuse before sending a code.
+        if (shouldValidatePhone && await isPhoneTaken(phone, userExists._id)) {
+          return res.status(409).json(PHONE_IN_USE);
+        }
+
         const remainingCooldownSeconds = getRemainingResendCooldownSeconds(
           userExists.emailVerificationResendAvailableAt
         );
@@ -876,7 +895,11 @@ export const join = async (req, res) => {
           ...buildVerificationResponse(email),
         });
       }
-      return res.status(400).json({ message: "Email is already used. Please login." });
+      return res.status(400).json(EMAIL_IN_USE);
+    }
+
+    if (shouldValidatePhone && await isPhoneTaken(phone)) {
+      return res.status(409).json(PHONE_IN_USE);
     }
 
     // Generate OTP
@@ -946,7 +969,16 @@ export const join = async (req, res) => {
     if (error?.code === 11000 && error?.keyPattern?.["writerProfile.username"]) {
       return res.status(409).json({ message: "Username is already taken" });
     }
-    res.status(500).json({ message: error.message });
+    // Two sign-ups with one email racing past the lookup: the unique index refuses the second.
+    if (error?.code === 11000 && error?.keyPattern?.email) {
+      return res.status(400).json(EMAIL_IN_USE);
+    }
+    if (error?.name === "ValidationError") {
+      const first = Object.values(error.errors || {})[0];
+      return res.status(400).json({ message: first?.message || "Please check your details and try again." });
+    }
+    // Never hand a database error to the person signing up; it is logged above.
+    res.status(500).json({ message: "We couldn't create your account right now. Please try again in a moment." });
   }
 };
 

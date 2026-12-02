@@ -213,6 +213,23 @@ describe("OwnerProfileDesk", () => {
     expect(mocks.toast.success).toHaveBeenCalled();
   });
 
+  it("keeps the editor open and shows a taken phone number beside the phone field", async () => {
+    const message = "This phone number is already linked to another Ckript account. Please use a different number.";
+    mocks.save.mockResolvedValueOnce({ ok: false, status: 409, message, fieldErrors: { phone: message } });
+    await render();
+    await act(async () => buttonWith("Edit").click());
+    await act(async () => buttonWith("Save profile").click());
+
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog).toBeTruthy();
+    const phone = [...dialog.querySelectorAll("input")].find((input) => input.value === "+91 12345");
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = (phone.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+    expect(describedBy.map((id) => dialog.querySelector(`#${CSS.escape(id)}`)?.textContent || "").join(" ")).toContain(message);
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+    expect(mocks.state.applyProfileUpdate).not.toHaveBeenCalled();
+  });
+
   it("writes visibility through the same settings mutation the security tab uses", async () => {
     await render();
     const discoverable = container.querySelector('[role="switch"][aria-label="Discoverable in search"]');

@@ -64,6 +64,7 @@ const EditProfileModal = ({ profile, onClose, onUpdate }) => {
   const initialUsername = String(wp.username || "").trim().toLowerCase();
   const [username, setUsername] = useState(initialUsername);
   const [usernameError, setUsernameError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [usernameStatus, setUsernameStatus] = useState({
     state: initialUsername ? "current" : "idle",
     message: initialUsername
@@ -292,6 +293,7 @@ const EditProfileModal = ({ profile, onClose, onUpdate }) => {
     e.preventDefault();
     setError("");
     setUsernameError("");
+    setPhoneError("");
     setLoading(true);
 
     try {
@@ -499,7 +501,13 @@ const EditProfileModal = ({ profile, onClose, onUpdate }) => {
       setMembershipProofFiles({ wga: null, swa: null });
       onUpdate(latestData);
     } catch (err) {
-      setError(err.response?.data?.message || err.message || "Failed to update profile");
+      const message = err.response?.data?.message || err.message || "Failed to update profile";
+      setError(message);
+      if (err.response?.data?.phoneInUse) {
+        // The phone field is on the Basic tab; show it and say which field.
+        setPhoneError(message);
+        setActiveSection("basic");
+      }
     } finally {
       setLoading(false);
     }
@@ -757,10 +765,12 @@ const EditProfileModal = ({ profile, onClose, onUpdate }) => {
                   <input
                     type="text"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className={inputClass}
+                    onChange={(e) => { setFormData({ ...formData, phone: e.target.value }); setPhoneError(""); }}
+                    className={`${inputClass}${phoneError ? " !border-red-400" : ""}`}
                     placeholder="+91 00000 00000"
+                    aria-invalid={Boolean(phoneError)}
                   />
+                  {phoneError && <p className="mt-1 text-xs font-semibold text-red-500">{phoneError}</p>}
                 </div>
 
                 <div>

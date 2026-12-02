@@ -35,6 +35,7 @@ import {
 import { resolveProfileImageUpdate } from "../utils/profileUpdate.js";
 import { retainCurrentSession } from "../utils/accountSecurity.js";
 import { evaluateAuthenticatedProfileAccess } from "../utils/profileAccess.js";
+import { PHONE_IN_USE_ON_PROFILE, isNewPhoneNumber, isPhoneTaken } from "../utils/phoneOwnership.js";
 import {
   normalizeProfileCollectionQuery,
   profileCollectionMeta,
@@ -1134,7 +1135,11 @@ export const updateUserProfile = async (req, res) => {
     user.profileImage = resolveProfileImageUpdate(user.profileImage, profileImage);
 
     if (phone !== undefined) {
-      user.phone = normalizeString(phone) || "";
+      const nextPhone = normalizeString(phone) || "";
+      if (isNewPhoneNumber(user.phone, nextPhone) && await isPhoneTaken(nextPhone, user._id)) {
+        return res.status(409).json(PHONE_IN_USE_ON_PROFILE);
+      }
+      user.phone = nextPhone;
     }
 
     if (dateOfBirth !== undefined) {

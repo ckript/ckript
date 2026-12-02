@@ -70,12 +70,18 @@ export const INDUSTRY_ROLE_OPTIONS = Object.freeze([
 
 const text = (value) => String(value ?? "").trim();
 const list = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
-const failure = (cause, fallback) => ({
-  ok: false,
-  message: cause?.response?.data?.message || fallback,
-  status: Number(cause?.response?.status || 0),
-  cause,
-});
+const failure = (cause, fallback) => {
+  const data = cause?.response?.data || {};
+  const message = data.message || fallback;
+  return {
+    ok: false,
+    message,
+    status: Number(cause?.response?.status || 0),
+    // A refusal that names its field (e.g. a phone number another account holds) is shown beside it.
+    ...(typeof data.field === "string" && data.field ? { fieldErrors: { [data.field]: message } } : {}),
+    cause,
+  };
+};
 
 export const normalizePreferredProfileFormat = (value = "") => {
   const raw = text(value).toLowerCase();
