@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, FileText } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
@@ -670,7 +670,7 @@ function ProducerOnboardingModalInner({ onClose, onComplete }) {
 
   if (showOTP) {
     return (
-      <motion.div
+      <Motion.div
         className="pom-overlay"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -688,12 +688,12 @@ function ProducerOnboardingModalInner({ onClose, onComplete }) {
             onBack={() => setShowOTP(false)}
           />
         </div>
-      </motion.div>
+      </Motion.div>
     );
   }
 
   return (
-    <motion.div
+    <Motion.div
       className="pom-overlay"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -704,7 +704,7 @@ function ProducerOnboardingModalInner({ onClose, onComplete }) {
       }}
       onKeyDown={handleKeyDown}
     >
-      <motion.div
+      <Motion.div
         ref={cardRef}
         className="pom-card"
         role="dialog"
@@ -792,8 +792,8 @@ function ProducerOnboardingModalInner({ onClose, onComplete }) {
             <line x1="19" y1="5" x2="5" y2="19" />
           </svg>
         </button>
-      </motion.div>
-    </motion.div>
+      </Motion.div>
+    </Motion.div>
   );
 
   // ── Per-step form bodies ────────────────────────────────────
