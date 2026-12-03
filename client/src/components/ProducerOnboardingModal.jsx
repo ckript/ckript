@@ -17,6 +17,7 @@ import useScrollLock from "../hooks/useScrollLock";
 import api from "../services/api";
 import OTPVerification from "./OTPVerification";
 import PasswordInput from "./PasswordInput";
+import { signupRefusal } from "../utils/signupRefusal";
 import "./ProducerOnboardingModal.css";
 
 /* ─────────────────────────────────────────────────────────────
@@ -384,10 +385,12 @@ function ProducerOnboardingModalInner({ onClose, onComplete }) {
         setStep(4);
       }
     } catch (err) {
-      const msg = err.response?.data?.message || "Registration failed. Please try again.";
-      if (/phone/i.test(msg)) setFieldErrors((p) => ({ ...p, phone: msg }));
-      else if (/email/i.test(msg)) setFieldErrors((p) => ({ ...p, email: msg }));
-      else setError(msg);
+      const { field, message } = signupRefusal(err);
+      if (field) {
+        // Email and phone are asked on step 2; left on this step the message would not be seen.
+        setFieldErrors((p) => ({ ...p, [field]: message }));
+        setStep(2);
+      } else setError(message);
     } finally {
       setLoading(false);
     }

@@ -20,6 +20,7 @@ import {
 } from "../utils/otpHelper.js";
 import { isFilmIndustryProfessionalRole } from "../utils/industryAccess.js";
 import { normalizeMandatesInput } from "../utils/mandates.js";
+import { PHONE_IN_USE_ON_PROFILE, isNewPhoneNumber, isPhoneTaken } from "../utils/phoneOwnership.js";
 
 const normalizeString = (value) =>
   value === undefined || value === null ? "" : String(value).trim();
@@ -491,7 +492,11 @@ export const updateWriterProfile = async (req, res) => {
     }
 
     if (phone !== undefined) {
-      user.phone = normalizeString(phone);
+      const nextPhone = normalizeString(phone);
+      if (isNewPhoneNumber(user.phone, nextPhone) && await isPhoneTaken(nextPhone, user._id)) {
+        return res.status(409).json(PHONE_IN_USE_ON_PROFILE);
+      }
+      user.phone = nextPhone;
     }
 
     if (dateOfBirth !== undefined) {

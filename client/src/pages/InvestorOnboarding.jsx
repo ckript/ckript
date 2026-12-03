@@ -23,6 +23,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import "./onboarding-theme.css";
 import PasswordInput from "../components/PasswordInput";
+import { signupRefusal } from "../utils/signupRefusal";
 
 
 // Comprehensive email validation
@@ -548,11 +549,14 @@ const InvestorOnboarding = () => {
 
       setError("");
     } catch (err) {
-      const msg = err.response?.data?.message || "Registration failed";
-      if (/phone/i.test(msg)) {
-        setPhoneError(msg);
+      const { field, message } = signupRefusal(err, "Registration failed");
+      if (field) {
+        // Email and phone are asked on step 2; left on this step the message would not be seen.
+        if (field === "email") setEmailError(message);
+        else setPhoneError(message);
+        setCurrentStep(2);
       } else {
-        setError(msg);
+        setError(message);
       }
     } finally {
       setLoading(false);

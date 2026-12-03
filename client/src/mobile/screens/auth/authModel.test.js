@@ -231,6 +231,35 @@ describe("readRefusal", () => {
     }
   });
 
+  it("recognises an already-registered email or phone by the server's flag", () => {
+    const email = readRefusal({ response: { status: 400, data: {
+      message: "An account with this email already exists. Please log in instead.", field: "email", emailInUse: true,
+    } } });
+    expect(email.code).toBe(REFUSAL.EMAIL_IN_USE);
+    expect(email.message).toBe("An account with this email already exists. Please log in instead.");
+
+    const phone = readRefusal({ response: { status: 409, data: {
+      message: "This phone number is already linked to another Ckript account. Use a different number, or log in to that account.",
+      field: "phone",
+      phoneInUse: true,
+    } } });
+    expect(phone.code).toBe(REFUSAL.PHONE_IN_USE);
+    expect(phone.message).toMatch(/already linked to another Ckript account/);
+  });
+
+  it("still recognises an already-registered email or phone from the wording alone", () => {
+    const cases = [
+      ["An account with this email already exists. Please log in instead.", REFUSAL.EMAIL_IN_USE],
+      ["Email is already used. Please login.", REFUSAL.EMAIL_IN_USE],
+      ["User already exists", REFUSAL.EMAIL_IN_USE],
+      ["This phone number is already linked to another Ckript account.", REFUSAL.PHONE_IN_USE],
+      ["Phone already registered", REFUSAL.PHONE_IN_USE],
+    ];
+    for (const [message, code] of cases) {
+      expect(readRefusal({ response: { status: 409, data: { message } } }).code).toBe(code);
+    }
+  });
+
   it("reports nothing to refuse for a clean success", () => {
     expect(readRefusal(null).code).toBe(REFUSAL.NONE);
     expect(readRefusal({ status: 200, data: { token: "t" } }).code).toBe(REFUSAL.NONE);
@@ -254,6 +283,7 @@ describe("refusalField", () => {
   it("binds a refusal to the control that caused it", () => {
     expect(refusalField(REFUSAL.INVALID_CREDENTIALS)).toBe("password");
     expect(refusalField(REFUSAL.EMAIL_IN_USE)).toBe("email");
+    expect(refusalField(REFUSAL.PHONE_IN_USE)).toBe("phone");
     expect(refusalField(REFUSAL.USERNAME_TAKEN)).toBe("username");
     expect(refusalField(REFUSAL.REFERRAL_USED)).toBe("referralCode");
   });

@@ -524,7 +524,7 @@ export default function useMobileSignUp({ roleKey, step, goToStep, onComplete } 
       // A refusal that names a field the visitor already passed means going
       // back is the only way to fix it. Send them there rather than leaving
       // them on a step whose form cannot show the problem.
-      if (field === "email" || field === "referralCode") goToStep(2);
+      if (field === "email" || field === "phone" || field === "referralCode") goToStep(2);
     } finally {
       setSubmitting(false);
     }

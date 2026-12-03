@@ -243,6 +243,7 @@ export const REFUSAL = Object.freeze({
   ACCOUNT_FROZEN: "account-frozen",
   ACCOUNT_NOT_FOUND: "account-not-found",
   EMAIL_IN_USE: "email-in-use",
+  PHONE_IN_USE: "phone-in-use",
   REFERRAL_USED: "referral-used",
   REFERRAL_INVALID: "referral-invalid",
   WEAK_PASSWORD: "weak-password",
@@ -257,14 +258,16 @@ export const REFUSAL = Object.freeze({
 /*
  * Codes we can read from a flag rather than from prose. Flags are checked
  * first, always: the server sets `accountDeleted`, `accountFrozen`,
- * `accountNotFound` and `requiresVerification` explicitly, and a flag survives
- * a copy-edit that a message string does not.
+ * `accountNotFound`, `requiresVerification`, `emailInUse` and `phoneInUse`
+ * explicitly, and a flag survives a copy-edit that a message string does not.
  */
 const FLAG_CODES = Object.freeze([
   ["requiresVerification", REFUSAL.NEEDS_VERIFICATION],
   ["accountDeleted", REFUSAL.ACCOUNT_DELETED],
   ["accountFrozen", REFUSAL.ACCOUNT_FROZEN],
   ["accountNotFound", REFUSAL.ACCOUNT_NOT_FOUND],
+  ["emailInUse", REFUSAL.EMAIL_IN_USE],
+  ["phoneInUse", REFUSAL.PHONE_IN_USE],
 ]);
 
 /*
@@ -281,7 +284,8 @@ const MESSAGE_CODES = Object.freeze([
   [/invalid referral/i, REFUSAL.REFERRAL_INVALID],
   [/admin access code/i, REFUSAL.ADMIN_CODE],
   [/username (is )?(already )?(taken|in use)/i, REFUSAL.USERNAME_TAKEN],
-  [/(email|user) already (exists|registered|in use)/i, REFUSAL.EMAIL_IN_USE],
+  [/(email|user)( address)?( is)? already (exists|registered|in use|used)|account with this email already exists/i, REFUSAL.EMAIL_IN_USE],
+  [/phone number is already|phone (number )?(is )?already (registered|in use|used|linked)/i, REFUSAL.PHONE_IN_USE],
   [/password must/i, REFUSAL.WEAK_PASSWORD],
   [/too many|try again later|rate limit/i, REFUSAL.RATE_LIMITED],
   [/invalid email or password/i, REFUSAL.INVALID_CREDENTIALS],
@@ -360,6 +364,7 @@ export function readRefusal(input) {
 export const REFUSAL_FIELD = Object.freeze({
   [REFUSAL.INVALID_CREDENTIALS]: "password",
   [REFUSAL.EMAIL_IN_USE]: "email",
+  [REFUSAL.PHONE_IN_USE]: "phone",
   [REFUSAL.WEAK_PASSWORD]: "password",
   [REFUSAL.USERNAME_TAKEN]: "username",
   [REFUSAL.REFERRAL_USED]: "referralCode",
